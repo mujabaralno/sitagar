@@ -70,6 +70,7 @@ export default async function SuperAdminDashboardPage() {
     { label: "Destinasi", value: statistik.totalDestinasi },
     { label: "Admin Wisata", value: statistik.totalAdminWisata },
     { label: "Kategori", value: statistik.totalKategori },
+    { label: "Fasilitas", value: statistik.totalFasilitas },
     { label: "Kunjungan", value: statistik.totalKunjungan },
   ];
 
@@ -81,7 +82,7 @@ export default async function SuperAdminDashboardPage() {
       />
 
       {/* Ringkasan */}
-      <div className="grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-xl border border-border sm:grid-cols-4 sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-xl border border-border sm:grid-cols-5 sm:divide-y-0">
         {ringkasan.map((item) => (
           <div key={item.label} className="flex flex-col gap-1 p-4">
             <span className="font-mono text-[0.65rem] tracking-wide text-muted-foreground uppercase">

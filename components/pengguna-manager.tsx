@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useTransition } from "react";
 import { toast } from "sonner";
+import { updateUserRole } from "@/app/actions/admin";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -25,24 +26,29 @@ import { ROLE_CONFIG, ROLE_ORDER } from "@/lib/navigation";
 import type { Profile } from "@/src/types";
 
 export function PenggunaManager({ awal }: { awal: Profile[] }) {
-  const [rows, setRows] = useState<Profile[]>(awal);
+  const [isPending, startTransition] = useTransition();
 
   function ubahPeran(id: string, nilai: string) {
     const peran = ROLE_ORDER.find((r) => r === nilai);
-    if (!peran) {
-      return;
-    }
-    const profil = rows.find((r) => r.id === id);
-    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, role: peran } : r)));
-    toast.success("Peran diperbarui", {
-      description: `${profil?.nama ?? "Pengguna"} → ${ROLE_CONFIG[peran].label}`,
+    if (!peran) return;
+    
+    startTransition(async () => {
+      const res = await updateUserRole(id, peran);
+      if (res.error) {
+        toast.error("Gagal mengubah peran", { description: res.error });
+      } else {
+        const profil = awal.find((r) => r.id === id);
+        toast.success("Peran diperbarui", {
+          description: `${profil?.nama ?? "Pengguna"} → ${ROLE_CONFIG[peran].label}`,
+        });
+      }
     });
   }
 
   return (
     <div className="flex flex-col gap-6">
       <p className="font-mono text-xs tracking-wide text-muted-foreground tabular-nums">
-        {rows.length} pengguna
+        {awal.length} pengguna
       </p>
 
       <div className="rounded-xl border border-border">
@@ -56,7 +62,7 @@ export function PenggunaManager({ awal }: { awal: Profile[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((profil) => (
+            {awal.map((profil) => (
               <TableRow key={profil.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">

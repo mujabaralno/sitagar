@@ -25,3 +25,24 @@ export function formatTanggal(iso: string): string {
     year: "numeric",
   });
 }
+
+/** Mengubah URL video biasa (YouTube) menjadi URL embed agar bisa diputar di iframe. */
+export function getEmbedUrl(url: string): string {
+  try {
+    const urlObj = new URL(url);
+    if (urlObj.hostname.includes("youtube.com") || urlObj.hostname.includes("youtu.be")) {
+      let videoId = "";
+      if (urlObj.hostname.includes("youtu.be")) {
+        videoId = urlObj.pathname.slice(1); // ambil /ID
+      } else {
+        videoId = urlObj.searchParams.get("v") || "";
+      }
+      if (videoId) {
+        return `https://www.youtube.com/embed/${videoId}`;
+      }
+    }
+    return url;
+  } catch {
+    return url;
+  }
+}

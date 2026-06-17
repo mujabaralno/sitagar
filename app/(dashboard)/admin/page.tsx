@@ -1,22 +1,34 @@
 import Link from "next/link";
 import { CheckCircle2, MapPinned, PlusCircle } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { DEMO_ADMIN_ID } from "@/lib/navigation";
-import { getDestinasiByAdmin, getProfileById } from "@/lib/data";
+import { getDestinasiByAdmin } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Dashboard" };
 
 export default async function AdminDashboardPage() {
-  const [admin, destinasi] = await Promise.all([
-    getProfileById(DEMO_ADMIN_ID),
-    getDestinasiByAdmin(DEMO_ADMIN_ID),
-  ]);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  const nama = admin?.nama ?? "Admin Wisata";
+  if (!user) {
+    redirect("/masuk");
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("nama, status_pendaftaran")
+    .eq("id", user.id)
+    .single();
+
+  const destinasi = await getDestinasiByAdmin(user.id);
+  const nama = profile?.nama ?? "Admin Wisata";
 
   return (
     <div className="flex flex-col gap-6">
@@ -25,9 +37,9 @@ export default async function AdminDashboardPage() {
         description="Kelola destinasi wisata yang Anda daftarkan."
       >
         <Button asChild>
-          <Link href="/admin/wisata/tambah">
-            <PlusCircle />
-            Tambah Wisata
+          <Link href="/admin/wisata">
+            <MapPinned className="mr-2 h-4 w-4" />
+            Kelola Wisata Saya
           </Link>
         </Button>
       </PageHeader>
@@ -59,7 +71,9 @@ export default async function AdminDashboardPage() {
             </span>
           </CardHeader>
           <CardContent>
-            <Badge variant="secondary">Disetujui</Badge>
+            <Badge variant={profile?.status_pendaftaran === "approved" ? "default" : "secondary"}>
+              {profile?.status_pendaftaran === "approved" ? "Disetujui" : "Menunggu"}
+            </Badge>
           </CardContent>
         </Card>
       </div>

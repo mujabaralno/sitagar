@@ -40,9 +40,10 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${jakartaSans.variable} h-full antialiased`}
     >
-      <body className="min-h-svh">
+      <body className="min-h-svh" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

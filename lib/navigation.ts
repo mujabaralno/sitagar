@@ -125,11 +125,6 @@ export const ROLE_CONFIG: Record<Role, RoleConfig> = {
 /** Urutan peran untuk ditampilkan di role switcher (privilese menaik). */
 export const ROLE_ORDER: Role[] = ["pengunjung", "admin_wisata", "super_admin"];
 
-/**
- * ID admin wisata yang disimulasikan sebagai "pengguna saat ini" dalam mode
- * prototipe peran Admin Wisata (karena belum ada autentikasi).
- */
-export const DEMO_ADMIN_ID = "usr-admin-papandayan";
 
 /** Menentukan peran aktif berdasarkan path URL. */
 export function roleFromPathname(pathname: string): Role {

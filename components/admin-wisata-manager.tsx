@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { MapPinned, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { deleteDestinasi } from "@/app/actions/destinasi";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,28 +21,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -48,129 +34,32 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
 import { formatRupiah } from "@/lib/format";
 import type { DestinasiCard, Kategori } from "@/src/types";
 
-interface FormState {
-  nama: string;
-  kategoriId: string;
-  hargaTiket: string;
-  jamOperasional: string;
-  alamat: string;
-  deskripsi: string;
-  thumbnailUrl: string;
-}
-
-const FORM_KOSONG: FormState = {
-  nama: "",
-  kategoriId: "",
-  hargaTiket: "",
-  jamOperasional: "",
-  alamat: "",
-  deskripsi: "",
-  thumbnailUrl: "",
-};
-
-function dariBaris(d: DestinasiCard): FormState {
-  return {
-    nama: d.nama,
-    kategoriId: d.kategoriId,
-    hargaTiket: String(d.hargaTiket),
-    jamOperasional: d.jamOperasional,
-    alamat: d.alamat,
-    deskripsi: d.deskripsi,
-    thumbnailUrl: d.thumbnailUrl,
-  };
-}
-
 export function AdminWisataManager({
   awal,
-  kategori,
-  adminId,
 }: {
   awal: DestinasiCard[];
   kategori: Kategori[];
-  adminId: string;
 }) {
-  const [rows, setRows] = useState<DestinasiCard[]>(awal);
-  const [dialogTerbuka, setDialogTerbuka] = useState(false);
-  const [sedangUbah, setSedangUbah] = useState<DestinasiCard | null>(null);
+  const rows = awal;
+  const router = useRouter();
   const [hapusTarget, setHapusTarget] = useState<DestinasiCard | null>(null);
-  const [form, setForm] = useState<FormState>(FORM_KOSONG);
-
-  const valid = form.nama.trim() !== "" && form.kategoriId !== "";
-
-  function bukaTambah() {
-    setSedangUbah(null);
-    setForm(FORM_KOSONG);
-    setDialogTerbuka(true);
-  }
-
-  function bukaUbah(d: DestinasiCard) {
-    setSedangUbah(d);
-    setForm(dariBaris(d));
-    setDialogTerbuka(true);
-  }
-
-  function simpan() {
-    const kat = kategori.find((k) => k.id === form.kategoriId);
-    if (form.nama.trim() === "" || !kat) {
-      return;
-    }
-    const harga = Math.max(0, Number(form.hargaTiket) || 0);
-
-    if (sedangUbah) {
-      setRows((prev) =>
-        prev.map((r) =>
-          r.id === sedangUbah.id
-            ? {
-                ...r,
-                nama: form.nama.trim(),
-                deskripsi: form.deskripsi.trim(),
-                thumbnailUrl: form.thumbnailUrl.trim() || r.thumbnailUrl,
-                hargaTiket: harga,
-                jamOperasional: form.jamOperasional.trim() || r.jamOperasional,
-                alamat: form.alamat.trim() || r.alamat,
-                kategoriId: kat.id,
-                kategori: kat,
-              }
-            : r,
-        ),
-      );
-      toast.success("Perubahan disimpan", { description: form.nama.trim() });
-    } else {
-      const id = `dst-local-${Date.now()}`;
-      const baru: DestinasiCard = {
-        id,
-        nama: form.nama.trim(),
-        deskripsi: form.deskripsi.trim(),
-        thumbnailUrl:
-          form.thumbnailUrl.trim() ||
-          `https://picsum.photos/seed/${id}/1200/800`,
-        hargaTiket: harga,
-        jamOperasional: form.jamOperasional.trim() || "08.00–17.00 WIB",
-        alamat: form.alamat.trim() || "Kabupaten Garut, Jawa Barat",
-        lat: -7.2278,
-        lng: 107.9087,
-        kategoriId: kat.id,
-        adminId,
-        createdAt: new Date().toISOString(),
-        kategori: kat,
-      };
-      setRows((prev) => [baru, ...prev]);
-      toast.success("Destinasi ditambahkan", { description: baru.nama });
-    }
-    setDialogTerbuka(false);
-  }
+  const [isPending, startTransition] = useTransition();
 
   function hapus() {
-    if (!hapusTarget) {
-      return;
-    }
-    setRows((prev) => prev.filter((r) => r.id !== hapusTarget.id));
-    toast.success("Destinasi dihapus", { description: hapusTarget.nama });
-    setHapusTarget(null);
+    if (!hapusTarget) return;
+
+    startTransition(async () => {
+      const res = await deleteDestinasi(hapusTarget.id);
+      if (res.error) {
+        toast.error("Gagal menghapus", { description: res.error });
+      } else {
+        toast.success("Destinasi dihapus", { description: hapusTarget.nama });
+        setHapusTarget(null);
+      }
+    });
   }
 
   return (
@@ -179,9 +68,11 @@ export function AdminWisataManager({
         <p className="font-mono text-xs tracking-wide text-muted-foreground tabular-nums">
           {rows.length} destinasi
         </p>
-        <Button onClick={bukaTambah}>
-          <Plus />
-          Tambah Wisata
+        <Button asChild>
+          <Link href="/admin/wisata/tambah">
+            <Plus className="mr-2 h-4 w-4" />
+            Tambah Wisata
+          </Link>
         </Button>
       </div>
 
@@ -236,19 +127,19 @@ export function AdminWisataManager({
                           size="icon-sm"
                           aria-label={`Aksi untuk ${d.nama}`}
                         >
-                          <MoreHorizontal />
+                          <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => bukaUbah(d)}>
-                          <Pencil />
+                        <DropdownMenuItem onSelect={() => router.push(`/admin/wisata/${d.id}/edit`)}>
+                          <Pencil className="mr-2 h-4 w-4" />
                           Ubah
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
                           onSelect={() => setHapusTarget(d)}
                         >
-                          <Trash2 />
+                          <Trash2 className="mr-2 h-4 w-4" />
                           Hapus
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -272,116 +163,14 @@ export function AdminWisataManager({
               Tambahkan destinasi pertama Anda untuk mulai mengelolanya.
             </p>
           </div>
-          <Button onClick={bukaTambah}>
-            <Plus />
-            Tambah Wisata
+          <Button asChild>
+            <Link href="/admin/wisata/tambah">
+              <Plus className="mr-2 h-4 w-4" />
+              Tambah Wisata
+            </Link>
           </Button>
         </div>
       )}
-
-      {/* Dialog tambah / ubah */}
-      <Dialog open={dialogTerbuka} onOpenChange={setDialogTerbuka}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-heading">
-              {sedangUbah ? "Ubah Destinasi" : "Tambah Destinasi"}
-            </DialogTitle>
-            <DialogDescription>
-              Perubahan hanya tersimpan sementara di prototipe ini.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex flex-col gap-4 py-1">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="nama">Nama destinasi</Label>
-              <Input
-                id="nama"
-                value={form.nama}
-                onChange={(e) => setForm({ ...form, nama: e.target.value })}
-                placeholder="mis. Curug Sanghyang Taraje"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="kategori">Kategori</Label>
-              <Select
-                value={form.kategoriId}
-                onValueChange={(v) => setForm({ ...form, kategoriId: v })}
-              >
-                <SelectTrigger id="kategori" className="w-full">
-                  <SelectValue placeholder="Pilih kategori" />
-                </SelectTrigger>
-                <SelectContent>
-                  {kategori.map((k) => (
-                    <SelectItem key={k.id} value={k.id}>
-                      {k.nama}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="harga">Harga tiket (Rp)</Label>
-                <Input
-                  id="harga"
-                  type="number"
-                  min={0}
-                  value={form.hargaTiket}
-                  onChange={(e) =>
-                    setForm({ ...form, hargaTiket: e.target.value })
-                  }
-                  placeholder="0 = gratis"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="jam">Jam operasional</Label>
-                <Input
-                  id="jam"
-                  value={form.jamOperasional}
-                  onChange={(e) =>
-                    setForm({ ...form, jamOperasional: e.target.value })
-                  }
-                  placeholder="08.00–17.00 WIB"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="alamat">Alamat</Label>
-              <Input
-                id="alamat"
-                value={form.alamat}
-                onChange={(e) => setForm({ ...form, alamat: e.target.value })}
-                placeholder="Kecamatan, Kabupaten Garut"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="deskripsi">Deskripsi</Label>
-              <Textarea
-                id="deskripsi"
-                value={form.deskripsi}
-                onChange={(e) =>
-                  setForm({ ...form, deskripsi: e.target.value })
-                }
-                placeholder="Ceritakan daya tarik destinasi ini…"
-                rows={3}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogTerbuka(false)}>
-              Batal
-            </Button>
-            <Button onClick={simpan} disabled={!valid}>
-              {sedangUbah ? "Simpan perubahan" : "Tambah"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Konfirmasi hapus */}
       <AlertDialog
@@ -399,14 +188,14 @@ export function AdminWisataManager({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {hapusTarget
-                ? `"${hapusTarget.nama}" akan dihapus dari daftar. Pada prototipe ini perubahan tidak permanen.`
+                ? `Apakah Anda yakin ingin menghapus "${hapusTarget.nama}"? Tindakan ini tidak dapat dibatalkan.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={hapus}>
-              Hapus
+            <AlertDialogAction variant="destructive" onClick={hapus} disabled={isPending}>
+              {isPending ? "Menghapus…" : "Hapus"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

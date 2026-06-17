@@ -110,8 +110,10 @@ export interface StatistikSistem {
   totalDestinasi: number;
   totalAdminWisata: number;
   totalKategori: number;
+  totalFasilitas: number;
   totalKunjungan: number;
   adminPending: number;
+  destinasiTerpopuler?: DestinasiPopuler;
 }
 
 /** Destinasi beserta jumlah kunjungannya (untuk statistik popularitas). */

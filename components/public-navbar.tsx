@@ -12,7 +12,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { RoleSwitcher } from "@/components/role-switcher";
 import { Wordmark } from "@/components/wordmark";
 import { findActiveHref } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -23,7 +22,7 @@ const TAUTAN_PUBLIK = [
   { label: "Daftar Wisata", href: "/wisata" },
 ] as const;
 
-export function PublicNavbar() {
+export function PublicNavbar({ userButton }: { userButton?: React.ReactNode }) {
   const pathname = usePathname();
   const aktif = findActiveHref(
     pathname,
@@ -55,7 +54,7 @@ export function PublicNavbar() {
 
         <div className="ml-auto flex items-center gap-2">
           <ToggleMode />
-          <RoleSwitcher />
+          {userButton}
 
           <Sheet>
             <SheetTrigger asChild>

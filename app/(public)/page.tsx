@@ -3,6 +3,7 @@ import { ArrowRight, MapPinned } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DestinationCard } from "@/components/destination-card";
+import { FadeIn, StaggerContainer, StaggerItem } from "@/components/animated-section";
 import { getDestinasi, getKategori } from "@/lib/data";
 import { getIcon } from "@/lib/icon-map";
 
@@ -26,7 +27,7 @@ export default async function BerandaPage() {
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       {/* Hero */}
       <section className="py-16 sm:py-24">
-        <div className="flex max-w-3xl flex-col gap-6">
+        <FadeIn className="flex max-w-3xl flex-col gap-6">
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-muted/50 px-3 py-1 font-mono text-xs tracking-wide text-muted-foreground">
             <MapPinned className="size-3.5" />
             KABUPATEN GARUT · JAWA BARAT
@@ -52,21 +53,21 @@ export default async function BerandaPage() {
               <Link href="/masuk">Saya Pengelola Wisata</Link>
             </Button>
           </div>
-        </div>
+        </FadeIn>
       </section>
 
       {/* Kategori */}
-      <section className="border-t border-border py-10 sm:py-14">
+      <FadeIn delay={0.2} className="border-t border-border py-10 sm:py-14">
         <h2 className="font-heading text-xl font-bold tracking-tight sm:text-2xl">
           Telusuri berdasarkan kategori
         </h2>
 
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StaggerContainer className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {kategori.map((kat) => {
             const Icon = getIcon(kat.ikon);
             const jumlah = jumlahPerKategori.get(kat.id) ?? 0;
             return (
-              <li key={kat.id}>
+              <StaggerItem key={kat.id} className="h-full">
                 <Link
                   href={`/wisata?kategori=${kat.id}`}
                   className="flex h-full flex-col gap-3 rounded-xl border border-border p-4 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
@@ -83,14 +84,14 @@ export default async function BerandaPage() {
                     </span>
                   </span>
                 </Link>
-              </li>
+              </StaggerItem>
             );
           })}
-        </ul>
-      </section>
+        </StaggerContainer>
+      </FadeIn>
 
       {/* Wisata Unggulan */}
-      <section className="border-t border-border py-10 sm:py-14">
+      <FadeIn delay={0.4} className="border-t border-border py-10 sm:py-14">
         <div className="flex items-end justify-between gap-4">
           <h2 className="font-heading text-xl font-bold tracking-tight sm:text-2xl">
             Wisata unggulan
@@ -103,12 +104,14 @@ export default async function BerandaPage() {
           </Button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerContainer className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {unggulan.map((d) => (
-            <DestinationCard key={d.id} destinasi={d} />
+            <StaggerItem key={d.id}>
+              <DestinationCard destinasi={d} />
+            </StaggerItem>
           ))}
-        </div>
-      </section>
+        </StaggerContainer>
+      </FadeIn>
     </div>
   );
 }

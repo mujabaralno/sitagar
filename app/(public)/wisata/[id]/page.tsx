@@ -15,13 +15,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { getDestinasi, getDestinasiById } from "@/lib/data";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, getEmbedUrl } from "@/lib/format";
 import { getIcon } from "@/lib/icon-map";
+import { DynamicMap } from "@/components/dynamic-map";
 
-export async function generateStaticParams() {
-  const destinasi = await getDestinasi();
-  return destinasi.map((d) => ({ id: d.id }));
-}
 
 export async function generateMetadata({
   params,
@@ -45,11 +42,7 @@ export default async function DetailWisataPage({
     notFound();
   }
 
-  // Embed peta OpenStreetMap (tanpa API key) sebagai placeholder lokasi.
-  const d = 0.012;
   const { lat, lng } = destinasi;
-  const bbox = `${lng - d}%2C${lat - d}%2C${lng + d}%2C${lat + d}`;
-  const petaSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
   const petaTautan = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
 
   return (
@@ -146,7 +139,7 @@ export default async function DetailWisataPage({
                   <figure key={video.id} className="flex flex-col gap-2">
                     <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">
                       <iframe
-                        src={video.url}
+                        src={getEmbedUrl(video.url)}
                         title={video.judul}
                         loading="lazy"
                         allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -175,16 +168,11 @@ export default async function DetailWisataPage({
                 </a>
               </Button>
             </div>
-            <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">
-              <iframe
-                src={petaSrc}
-                title={`Peta lokasi ${destinasi.nama}`}
-                loading="lazy"
-                className="h-full w-full"
-              />
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-muted">
+              <DynamicMap lat={lat} lng={lng} nama={destinasi.nama} />
             </div>
             <p className="font-mono text-xs text-muted-foreground">
-              Peta placeholder · OpenStreetMap · {lat.toFixed(4)}, {lng.toFixed(4)}
+              Peta interaktif · OpenStreetMap · {lat.toFixed(4)}, {lng.toFixed(4)}
             </p>
           </section>
         </div>

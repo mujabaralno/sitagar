@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useTransition } from "react";
 import { Check, MoreHorizontal, UserRoundCheck, X } from "lucide-react";
 import { toast } from "sonner";
+import { updatePendaftaranStatus } from "@/app/actions/admin";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -36,7 +37,7 @@ const STATUS_META: Record<
 };
 
 export function PersetujuanManager({ awal }: { awal: Profile[] }) {
-  const [rows, setRows] = useState<Profile[]>(awal);
+  const [isPending, startTransition] = useTransition();
 
   // Pending dulu, lalu urut berdasarkan tanggal daftar terbaru.
   const terurut = useMemo(() => {
@@ -45,31 +46,33 @@ export function PersetujuanManager({ awal }: { awal: Profile[] }) {
       approved: 1,
       rejected: 2,
     };
-    return [...rows].sort((a, b) => {
+    return [...awal].sort((a, b) => {
       if (bobot[a.statusPendaftaran] !== bobot[b.statusPendaftaran]) {
         return bobot[a.statusPendaftaran] - bobot[b.statusPendaftaran];
       }
       return b.createdAt.localeCompare(a.createdAt);
     });
-  }, [rows]);
+  }, [awal]);
 
-  const jumlahPending = rows.filter(
+  const jumlahPending = awal.filter(
     (r) => r.statusPendaftaran === "pending",
   ).length;
 
   function ubahStatus(profil: Profile, status: StatusPendaftaran) {
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === profil.id ? { ...r, statusPendaftaran: status } : r,
-      ),
-    );
-    const pesan =
-      status === "approved"
-        ? "Pendaftaran disetujui"
-        : status === "rejected"
-          ? "Pendaftaran ditolak"
-          : "Status dikembalikan ke menunggu";
-    toast.success(pesan, { description: profil.nama });
+    startTransition(async () => {
+      const res = await updatePendaftaranStatus(profil.id, status);
+      if (res.error) {
+        toast.error("Gagal mengubah status", { description: res.error });
+      } else {
+        const pesan =
+          status === "approved"
+            ? "Pendaftaran disetujui"
+            : status === "rejected"
+              ? "Pendaftaran ditolak"
+              : "Status dikembalikan ke menunggu";
+        toast.success(pesan, { description: profil.nama });
+      }
+    });
   }
 
   return (
@@ -173,7 +176,7 @@ export function PersetujuanManager({ awal }: { awal: Profile[] }) {
         </Table>
       </div>
 
-      {rows.length === 0 ? (
+      {awal.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
           <span className="flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <UserRoundCheck className="size-6" />

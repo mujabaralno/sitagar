@@ -8,11 +8,11 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
-import { RoleSwitcher } from "@/components/role-switcher";
 import { useRole } from "@/hooks/use-role";
 import { ROLE_CONFIG } from "@/lib/navigation";
+import ToggleMode from "./toggle-mode";
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({ children, userButton }: { children: React.ReactNode; userButton?: React.ReactNode }) {
   const { role } = useRole();
   const cfg = ROLE_CONFIG[role];
 
@@ -27,8 +27,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <span className="font-heading text-sm font-semibold tracking-tight">
               {cfg.label}
             </span>
-            <div className="ml-auto">
-              <RoleSwitcher />
+            <div className="ml-auto flex gap-5">
+              <ToggleMode />
+              {userButton}
             </div>
           </header>
           <main className="flex-1 p-4 sm:p-6">{children}</main>

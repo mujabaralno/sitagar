@@ -1,8 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+
+import {
+  addFasilitas,
+  addKategori,
+  deleteFasilitas,
+  deleteKategori,
+  updateFasilitas,
+  updateKategori,
+} from "@/app/actions/master";
 
 import {
   AlertDialog,
@@ -61,14 +70,17 @@ export function MasterDataManager({
   /** Prefix id untuk item baru, mis. "kat" atau "fas". */
   idPrefix: string;
 }) {
-  const [rows, setRows] = useState<MasterItem[]>(awal);
+  // State rows dihapus, kita pakai prop 'awal' langsung
+  const rows = awal;
+
   const [dialogTerbuka, setDialogTerbuka] = useState(false);
   const [sedangUbah, setSedangUbah] = useState<MasterItem | null>(null);
   const [hapusTarget, setHapusTarget] = useState<MasterItem | null>(null);
   const [form, setForm] = useState<FormState>(FORM_KOSONG);
+  const [isPending, startTransition] = useTransition();
 
   const labelLower = label.toLowerCase();
-  const valid = form.nama.trim() !== "" && form.ikon !== "";
+  const valid = form.nama.trim() !== "" && form.ikon !== "" && !isPending;
 
   function bukaTambah() {
     setSedangUbah(null);
@@ -83,38 +95,61 @@ export function MasterDataManager({
   }
 
   function simpan() {
-    if (!valid) {
-      return;
-    }
-    if (sedangUbah) {
-      setRows((prev) =>
-        prev.map((r) =>
-          r.id === sedangUbah.id
-            ? { ...r, nama: form.nama.trim(), ikon: form.ikon }
-            : r,
-        ),
-      );
-      toast.success("Perubahan disimpan", { description: form.nama.trim() });
-    } else {
-      const baru: MasterItem = {
-        id: `${idPrefix}-local-${Date.now()}`,
-        nama: form.nama.trim(),
-        ikon: form.ikon,
-        jumlah: 0,
-      };
-      setRows((prev) => [...prev, baru]);
-      toast.success(`${label} ditambahkan`, { description: baru.nama });
-    }
-    setDialogTerbuka(false);
+    if (!valid) return;
+
+    startTransition(async () => {
+      const data = { nama: form.nama.trim(), ikon: form.ikon };
+      
+      if (sedangUbah) {
+        let res;
+        if (label === "Kategori") {
+          res = await updateKategori(sedangUbah.id, data);
+        } else {
+          res = await updateFasilitas(sedangUbah.id, data);
+        }
+        
+        if (res.error) {
+          toast.error("Gagal menyimpan", { description: res.error });
+        } else {
+          toast.success("Perubahan disimpan", { description: data.nama });
+          setDialogTerbuka(false);
+        }
+      } else {
+        let res;
+        if (label === "Kategori") {
+          res = await addKategori(data);
+        } else {
+          res = await addFasilitas(data);
+        }
+
+        if (res.error) {
+          toast.error("Gagal menambahkan", { description: res.error });
+        } else {
+          toast.success(`${label} ditambahkan`, { description: data.nama });
+          setDialogTerbuka(false);
+        }
+      }
+    });
   }
 
   function hapus() {
-    if (!hapusTarget) {
-      return;
-    }
-    setRows((prev) => prev.filter((r) => r.id !== hapusTarget.id));
-    toast.success(`${label} dihapus`, { description: hapusTarget.nama });
-    setHapusTarget(null);
+    if (!hapusTarget) return;
+
+    startTransition(async () => {
+      let res;
+      if (label === "Kategori") {
+        res = await deleteKategori(hapusTarget.id);
+      } else {
+        res = await deleteFasilitas(hapusTarget.id);
+      }
+
+      if (res.error) {
+        toast.error("Gagal menghapus", { description: res.error });
+      } else {
+        toast.success(`${label} dihapus`, { description: hapusTarget.nama });
+        setHapusTarget(null);
+      }
+    });
   }
 
   return (
@@ -197,7 +232,7 @@ export function MasterDataManager({
               {sedangUbah ? `Ubah ${label}` : `Tambah ${label}`}
             </DialogTitle>
             <DialogDescription>
-              Perubahan hanya tersimpan sementara di prototipe ini.
+              Isi nama dan pilih ikon untuk {labelLower} ini.
             </DialogDescription>
           </DialogHeader>
 
@@ -248,8 +283,8 @@ export function MasterDataManager({
             <Button variant="outline" onClick={() => setDialogTerbuka(false)}>
               Batal
             </Button>
-            <Button onClick={simpan} disabled={!valid}>
-              {sedangUbah ? "Simpan perubahan" : "Tambah"}
+            <Button onClick={simpan} disabled={!valid || isPending}>
+              {isPending ? "Menyimpan..." : sedangUbah ? "Simpan perubahan" : "Tambah"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -272,15 +307,15 @@ export function MasterDataManager({
             <AlertDialogDescription>
               {hapusTarget
                 ? hapusTarget.jumlah > 0
-                  ? `"${hapusTarget.nama}" dipakai oleh ${hapusTarget.jumlah} destinasi. Pada prototipe ini perubahan tidak permanen.`
-                  : `"${hapusTarget.nama}" akan dihapus. Pada prototipe ini perubahan tidak permanen.`
+                  ? `"${hapusTarget.nama}" dipakai oleh ${hapusTarget.jumlah} destinasi. Anda tidak dapat menghapus kategori yang masih digunakan.`
+                  : `Apakah Anda yakin ingin menghapus "${hapusTarget.nama}"? Tindakan ini tidak dapat dibatalkan.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={hapus}>
-              Hapus
+            <AlertDialogAction variant="destructive" onClick={hapus} disabled={isPending}>
+              {isPending ? "Menghapus..." : "Hapus"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

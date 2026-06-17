@@ -1,23 +1,27 @@
-import { PlusCircle } from "lucide-react";
-
+import { Metadata } from "next";
+import { getKategori, getFasilitas } from "@/lib/data";
 import { PageHeader } from "@/components/page-header";
-import { Placeholder } from "@/components/placeholder";
+import { DestinationForm } from "@/components/destination-form";
 
-export const metadata = { title: "Tambah Wisata" };
+export const metadata: Metadata = {
+  title: "Tambah Wisata | Admin SITAGAR",
+};
 
-export default function TambahWisataPage() {
+export default async function TambahWisataPage() {
+  const [kategori, fasilitas] = await Promise.all([
+    getKategori(),
+    getFasilitas(),
+  ]);
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
-        title="Tambah Wisata"
-        description="Daftarkan destinasi baru beserta detail, lokasi, dan media."
+        title="Tambah Destinasi Baru"
+        description="Lengkapi informasi dasar destinasi Anda. Setelah disimpan, Anda dapat mengunggah galeri foto dan video."
       />
-      <Placeholder
-        icon={PlusCircle}
-        title="Formulir destinasi baru"
-        description="Form tambah destinasi (nama, deskripsi, lokasi, harga, jam, thumbnail, galeri, video) dibangun pada Fase 3."
-        fase="Fase 3 · Manajemen Wisata"
-      />
+      <div className="rounded-xl border border-border bg-card p-6">
+        <DestinationForm kategori={kategori} fasilitas={fasilitas} />
+      </div>
     </div>
   );
 }

@@ -5,7 +5,7 @@ destinasi wisata Garut (alam, budaya, kuliner, bahari): daftar, detail, lokasi, 
 harga tiket, jam operasional, galeri foto, dan video.
 
 > Skripsi Prodi Rekayasa Perangkat Lunak — Universitas Garut.
-> **Status: PROTOTIPE** — seluruh data masih tiruan (mock), belum terhubung database.
+> **Status: PRODUKSI** — telah terintegrasi penuh dengan Supabase (Database, Auth, Storage).
 
 ---
 
@@ -21,34 +21,52 @@ harga tiket, jam operasional, galeri foto, dan video.
 | Notifikasi | sonner |
 | Tema terang/gelap | next-themes |
 
-Rencana produksi (lihat [AGENTS.md](AGENTS.md)): **Supabase** (PostgreSQL + Auth + RLS),
-**Cloudinary** (media), **Leaflet/Google Maps** (peta), deploy **Vercel**.
+Terintegrasi penuh dengan **Supabase** (PostgreSQL + Auth + RLS) untuk pangkalan data dan autentikasi, serta menggunakan **Cloudinary** untuk penyimpanan media. Peta interaktif menggunakan **Leaflet** (React-Leaflet). Deploy via **Vercel**.
 
-## Menjalankan
+## Persiapan & Instalasi
 
-```bash
-npm install
-npm run dev          # http://localhost:3000
-```
+1. **Klon repositori dan instal dependensi:**
+   ```bash
+   npm install --legacy-peer-deps
+   ```
+
+2. **Konfigurasi Environment (`.env.local`):**
+   Buat file `.env.local` di *root* proyek Anda berdasarkan format ini. Anda memerlukan kredensial dari *Project Settings* [Supabase](https://supabase.com) dan [Cloudinary](https://cloudinary.com):
+   
+   ```env
+   # Supabase Credentials
+   NEXT_PUBLIC_SUPABASE_URL=https://[PROJECT-ID].supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=ey...
+
+   # Cloudinary Credentials (Upload API)
+   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=name
+   NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=preset_name
+   ```
+
+3. **Inisialisasi Database (Supabase):**
+   Pastikan Anda telah mengeksekusi skema database beserta RLS (Row Level Security) melalui *SQL Editor* di Supabase Dashboard. Anda bisa menyalinnya dari [schema.sql](./schema.sql).
+
+4. **Menjalankan Peladen Pengembang:**
+   ```bash
+   npm run dev          # Aplikasi berjalan di http://localhost:3000
+   ```
 
 Skrip lain:
-
 ```bash
 npm run build        # build produksi
 npm run start        # jalankan hasil build
 npm run lint         # ESLint
 ```
 
-## Tiga peran (tanpa login di prototipe)
+## Peran dan Hak Akses
 
-Karena belum ada autentikasi, gunakan **role switcher** di pojok header untuk berpindah
-tampilan. Peran ditentukan dari URL:
+Sistem menggunakan **Supabase Auth** untuk mengelola sesi. Profil pengguna dan peran (Role) ditentukan saat pendaftaran dan verifikasi akun:
 
 | Peran | Area | Hak akses |
 | --- | --- | --- |
-| **Pengunjung** | `/`, `/wisata`, `/wisata/[id]` | Lihat daftar, detail, galeri, peta — tanpa login |
-| **Admin Wisata** | `/admin/*` | Kelola destinasi miliknya |
-| **Super Admin** | `/superadmin/*` | Kelola semua data, kategori, fasilitas, persetujuan admin, peran pengguna, statistik |
+| **Pengunjung** | `/`, `/wisata`, `/wisata/[id]` | Lihat daftar wisata, detail, galeri, pencarian, dan peta — *(tidak perlu login)*. |
+| **Admin Wisata** | `/admin/*` | Kelola *(CRUD)* profil dan destinasi miliknya secara eksklusif. |
+| **Super Admin** | `/superadmin/*` | Punya akses dewa. Mengelola semua data master kategori, fasilitas, menyetujui akun Admin Wisata (Approval), hak akses pengguna, serta memantau analitik statistik sistem keseluruhan. |
 
 ## Halaman utama
 
@@ -58,7 +76,7 @@ tampilan. Peran ditentukan dari URL:
 - **Super Admin** — Dashboard (ringkasan + menu), Kelola Wisata, Kelola Kategori, Kelola
   Fasilitas, Persetujuan Admin, Hak Akses Pengguna, Statistik (kartu + grafik).
 
-> Semua aksi CRUD pada prototipe hanya mengubah **state lokal** — belum disimpan permanen.
+> Aplikasi sudah dijamin keamanannya lewat aturan *Supabase Row Level Security* (RLS) dan validasi formulir berlapis (*Zod*).
 
 ## Struktur proyek
 
@@ -68,10 +86,8 @@ app/
   (auth)/        Masuk & Daftar (layout minimal)
   (dashboard)/   Dashboard Admin Wisata & Super Admin (sidebar)
 components/      Komponen aplikasi + components/ui (shadcn)
-lib/
-  data.ts        Pintu data tunggal (fungsi async) — titik ganti ke database
-  mock/data.ts   Data tiruan
-  navigation.ts  Konfigurasi peran & menu
+  data.ts        Pintu operasi data backend (Supabase server-side queries)
+  format.ts      Format Rupiah, tanggal, inisial, embed video URL
   format.ts      Format Rupiah, tanggal, inisial
   icon-map.ts    Registry ikon
 src/types/       Tipe domain (Destinasi, Kategori, Profile, dll)
@@ -87,11 +103,9 @@ docs/            PRD-SITAGAR.pdf
   gradasi.
 - Komponen mengambil data **hanya** lewat `lib/data.ts`.
 
-## Dari prototipe ke data asli
+## Arsitektur Data
 
-Data layer (`lib/data.ts`) dirancang sebagai satu titik ganti: semua fungsi sudah `async`,
-sehingga migrasi ke Supabase tidak mengubah komponen. Langkah lengkap, contoh kode, dan
-checklist ada di **[AGENTS.md](AGENTS.md) → "Mengganti data dummy → data asli (Supabase)"**.
+Seluruh interaksi *client* disajikan via komponen responsif **shadcn/ui**, sementara aksi mutasi data (*create/update/delete*) dijalankan eksklusif lewat *Server Actions* (`app/actions/*`). Pengambilan data statis ditarik langsung dari peladen (`lib/data.ts`) agar optimal dalam hal SEO dan memangkas waktu muat (*Server-Side Rendering*).
 
 ## Verifikasi
 

@@ -1,23 +1,22 @@
-import { MapPinned } from "lucide-react";
-
+import { AdminWisataManager } from "@/components/admin-wisata-manager";
 import { PageHeader } from "@/components/page-header";
-import { Placeholder } from "@/components/placeholder";
+import { getDestinasi, getKategori } from "@/lib/data";
 
 export const metadata = { title: "Kelola Wisata" };
 
-export default function KelolaWisataPage() {
+export default async function KelolaWisataPage() {
+  const [destinasi, kategori] = await Promise.all([
+    getDestinasi(),
+    getKategori(),
+  ]);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Kelola Wisata"
         description="Lihat, ubah, hapus, dan moderasi seluruh destinasi dari semua Admin Wisata."
       />
-      <Placeholder
-        icon={MapPinned}
-        title="Tabel seluruh destinasi"
-        description="Tabel destinasi lintas pengelola beserta aksi moderasi dibangun pada Fase 3."
-        fase="Fase 3 · Manajemen Wisata"
-      />
+      <AdminWisataManager awal={destinasi} kategori={kategori} />
     </div>
   );
 }
